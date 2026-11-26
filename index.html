@@ -251,6 +251,7 @@
       <div class="nav-item" onclick="setView('informes')"><span class="icon">📊</span><span class="nav-label"> Informes</span></div>
       <div class="nav-item" onclick="setView('sms')"><span class="icon">📱</span><span class="nav-label"> Generación SMS</span></div>
       <div class="nav-item" onclick="setView('campana')"><span class="icon">🎯</span><span class="nav-label"> Campaña 2025</span></div>
+      <div class="nav-item" onclick="setView('cobranza')"><span class="icon">💰</span><span class="nav-label"> Cobranza</span></div>
     </nav>
     <div id="sesiones-panel" style="padding:8px 12px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:5px;min-height:36px"></div>
     <div class="user-chip">
@@ -362,6 +363,7 @@
         <div style="display:flex;gap:8px">
           <button class="btn btn-ghost" id="btn-volver-contactados" onclick="volverAContactados()" style="display:none">← Volver a Contactados</button>
           <button class="btn btn-ghost" id="btn-volver-campana" onclick="volverACampana()" style="display:none">← Volver a Campaña 2025</button>
+          <button class="btn btn-ghost" id="btn-volver-cobranza" onclick="volverACobranza()" style="display:none">← Volver a Cobranza</button>
           <button class="btn btn-ghost" id="btn-cerrar-busqueda" onclick="cerrarBusqueda()" style="display:none">✕ Cerrar búsqueda</button>
         </div>
       </div>
@@ -485,13 +487,65 @@
           <button class="btn btn-ghost btn-sm" onclick="limpiarSeleccionCampana()">Limpiar</button>
           <span id="camp-sel" style="margin-left:auto;font-size:12px;color:var(--muted)"></span>
         </div>
-        <table><thead><tr><th style="width:28px"></th><th style="width:36px;text-align:center">#</th><th>Titular / mail</th><th>CUIT</th><th>Teléfono</th><th>Deuda neta</th><th>Texto SMS</th><th>Car.</th><th>SMS enviados</th><th>Último llamado</th><th>Estado</th><th></th></tr></thead>
+        <table><thead><tr><th style="width:28px"></th><th style="width:36px;text-align:center">#</th><th>Titular / mail</th><th>CUIT</th><th>Teléfono</th><th>Deuda neta</th><th>Texto SMS</th><th>Car.</th><th>SMS enviados</th><th>Último llamado</th><th>Comentarios</th><th>Estado</th><th></th></tr></thead>
         <tbody id="camp-tabla"></tbody></table>
       </div>
       <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
         <button class="btn btn-ghost" onclick="copiarSMSCampana()">📋 Copiar SMS seleccionados</button>
         <button class="btn btn-ghost" onclick="copiarMailsCampana()">📧 Copiar mails seleccionados</button>
         <button class="btn btn-primary" onclick="marcarCampanaEnviados()">✓ Marcar seleccionados como enviados</button>
+      </div>
+    </div>
+
+    <div id="view-cobranza" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Cobranza</div>
+          <div class="page-sub">Lo recaudado, lo que falta entrar y quién paga y quién no, convenio por convenio. Una cuota cuenta como pagada si en PAGOS hay un pago con su número de cuota (el mismo criterio que Vencimientos).</div>
+        </div>
+        <button class="btn btn-ghost" onclick="cargarCobranza()">↻ Actualizar</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+        <span style="font-size:13px;color:var(--muted)">Mes</span>
+        <select class="filter-select" id="cob-mes" onchange="renderCobranza()"></select>
+        <select class="filter-select" id="cob-firma" onchange="renderCobranza()">
+          <option value="todos">Todos los convenios</option>
+          <option value="firmados">Solo convenios firmados</option>
+        </select>
+      </div>
+      <div id="cob-kpis" style="margin-bottom:20px"></div>
+
+      <div style="font-weight:600;font-size:14px;margin:6px 0 8px">Mes a mes</div>
+      <div class="table-wrap" style="margin-bottom:24px">
+        <table><thead><tr><th>Mes</th><th style="text-align:right">Cuotas que vencían</th><th style="text-align:right">Pagadas</th><th style="text-align:right">Vencidas sin pagar</th><th style="text-align:right">Por vencer</th><th style="text-align:right">% pagadas de las vencidas</th><th style="text-align:right">Monto que vencía</th><th style="text-align:right">Recaudado en el mes</th></tr></thead>
+        <tbody id="cob-historial"></tbody></table>
+      </div>
+
+      <div style="font-weight:600;font-size:14px;margin:6px 0 8px">Estado de cada convenio</div>
+      <div class="table-wrap">
+        <div class="table-toolbar" style="flex-wrap:wrap;gap:10px">
+          <select class="filter-select" id="cob-filtro" onchange="renderCobranza()">
+            <option value="todos">Todos</option>
+            <option value="al-dia">Al día</option>
+            <option value="atrasado">Atrasados (cuota impaga de hasta 30 días)</option>
+            <option value="caido">Caídos (cuota impaga de más de 30 días)</option>
+            <option value="dejaron">Dejaron de pagar (pagaron alguna y hoy están caídos)</option>
+            <option value="saldado">Saldados</option>
+            <option value="sin-firmar">Sin firmar</option>
+            <option value="mes-a-vencer">Cuota del mes elegido por vencer (para recordatorio)</option>
+            <option value="mes-impaga">Cuota del mes elegido vencida sin pagar</option>
+            <option value="mes-pagada">Cuota del mes elegido pagada</option>
+          </select>
+          <input class="search-input" id="cob-buscar" placeholder="Buscar nombre o CUIT…" oninput="renderCobranza()">
+          <span id="cob-cuenta" style="font-size:12px;color:var(--muted)"></span>
+          <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" onclick="copiarTelefonosCobranza()">📋 Copiar teléfonos</button>
+            <button class="btn btn-ghost btn-sm" onclick="copiarMailsCobranza()">📧 Copiar mails</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportarCobranzaCSV()">⬇ Exportar CSV</button>
+          </span>
+        </div>
+        <table><thead><tr><th>Titular</th><th>Tipo</th><th>Firma</th><th style="text-align:center">Cuotas pagadas</th><th>Vencidas sin pagar</th><th>Primera impaga</th><th>Último pago</th><th>Próxima cuota</th><th style="text-align:right">Cobrado</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="cob-tabla"></tbody></table>
       </div>
     </div>
 
@@ -1465,6 +1519,7 @@ function setView(v) {
   if(v==='informes') initInformes();
   if(v==='sms') cargarSMS();
   if(v==='campana') cargarCampana();
+  if(v==='cobranza') cargarCobranza();
 }
 
 function openModal(id)  { document.getElementById(id).classList.add('open'); }
@@ -1478,7 +1533,7 @@ function toggleSidebar() {
   // Guardar preferencia
   localStorage.setItem('autonomy_sidebar_collapsed', collapsed ? '1' : '0');
   // Agregar tooltips en modo colapsado
-  const labels = ['Dashboard','Búsqueda','Contactados','Convenios','Pagos','Vencimientos','Informes','Generación SMS','Campaña 2025'];
+  const labels = ['Dashboard','Búsqueda','Contactados','Convenios','Pagos','Vencimientos','Informes','Generación SMS','Campaña 2025','Cobranza'];
   document.querySelectorAll('.nav-item').forEach((el, i) => {
     el.title = collapsed ? (labels[i]||'') : '';
   });
@@ -2947,8 +3002,6 @@ async function copiarMensajeUnificado(cuit) {
       } else {
         parte = `tiene la cuota N° ${proxima.num} de ${conv.tipo} con vencimiento el ${fmtFecha(proxima.vencimiento)} por ${fmtPeso(proxima.importe)}`;
       }
-    } else {
-      parte = parte.charAt(0).toUpperCase() + parte.slice(1);
     }
     partes.push(parte);
   });
@@ -3152,6 +3205,7 @@ function cerrarBusqueda() {
   document.getElementById('btn-cerrar-busqueda').style.display = 'none';
   document.getElementById('btn-volver-contactados').style.display = 'none';
   document.getElementById('btn-volver-campana').style.display = 'none';
+  document.getElementById('btn-volver-cobranza').style.display = 'none';
   _busquedaTitular = null;
   document.getElementById('busqueda-input').focus();
 }
@@ -4478,6 +4532,7 @@ function buscarDesdeContactados(cuit) {
   document.getElementById('busqueda-input').value = cuit;
   // Mostrar botón de volver
   document.getElementById('btn-volver-campana').style.display = 'none';
+  document.getElementById('btn-volver-cobranza').style.display = 'none';
   document.getElementById('btn-volver-contactados').style.display = 'inline-flex';
   ejecutarBusqueda();
 }
@@ -5256,13 +5311,13 @@ const _campTextoBase = d => `${d.telefono}/${d.nombre}/${d.deudaNeta.toLocaleStr
 
 async function cargarCampana(opts) {
   const tb = document.getElementById('camp-tabla');
-  if (!(opts && opts.silencioso)) tb.innerHTML = `<tr><td colspan="12"><div style="display:flex;align-items:center;gap:10px;padding:20px;color:var(--muted);font-size:13px"><div class="spinner"></div> Cargando campaña…</div></td></tr>`;
+  if (!(opts && opts.silencioso)) tb.innerHTML = `<tr><td colspan="13"><div style="display:flex;align-items:center;gap:10px;padding:20px;color:var(--muted);font-size:13px"><div class="spinner"></div> Cargando campaña…</div></td></tr>`;
   try {
     const base = await _campLeer('BASE!A:N');
     const com  = await _campLeer('COMENTARIOS!A:U');
     const camp = await _campLeer(HOJA_CAMPANAS + '!A:E');
     const comMap = {};
-    com.slice(1).forEach(r => { const c = _cDig(r[0]); if (c) comMap[c] = { baja: String(r[17] || '').trim().toUpperCase() === 'SI', llamado: _cIso(r[20]) }; });
+    com.slice(1).forEach(r => { const c = _cDig(r[0]); if (c) comMap[c] = { baja: String(r[17] || '').trim().toUpperCase() === 'SI', llamado: _cIso(r[20]), comentario: String(r[15] || '').trim() }; });
     const envios = {};   // cuit → fechas (yyyy-mm-dd) de cada SMS de la campaña
     camp.slice(1).forEach(r => {
       const c = _cDig(r[0]);
@@ -5285,7 +5340,7 @@ async function cargarCampana(opts) {
       vistos.add(cuit);
       const d = { cuit, nombre: row[1] || '', mail: String(row[3] || '').trim(), telefono: _cDig(row[4]), deudaNeta, fin: row[7] || '',
         fechas, n: Math.min(fechas.length, CAMP_MAX_SMS), ultimo: fechas[fechas.length - 1] || '', envHoy: fechas.includes(hoyIso),
-        llamado: info.llamado || '', baja: !!info.baja, convenio };
+        llamado: info.llamado || '', baja: !!info.baja, convenio, comentario: info.comentario || '' };
       d.texto = textosEditados[cuit] || _campTextoBase(d);
       _campDatos.push(d);
     });
@@ -5293,7 +5348,7 @@ async function cargarCampana(opts) {
     _campSel = new Set([..._campSel].filter(c => _campDatos.some(d => d.cuit === c && _campSeleccionable(d))));
     renderCampana();
   } catch (e) {
-    tb.innerHTML = `<tr><td colspan="12"><div class="empty"><div class="icon">⚠</div><p>Error al cargar: ${_cEsc(e.message)}</p></div></td></tr>`;
+    tb.innerHTML = `<tr><td colspan="13"><div class="empty"><div class="icon">⚠</div><p>Error al cargar: ${_cEsc(e.message)}</p></div></td></tr>`;
   }
 }
 
@@ -5313,7 +5368,7 @@ function renderCampana() {
   _campVisibles = _campDatos.filter(d => _campCumpleFiltro(d, filtro) && (!q || d.nombre.toLowerCase().includes(q) || d.cuit.includes(q)));
   const tb = document.getElementById('camp-tabla');
   if (!_campVisibles.length) {
-    tb.innerHTML = `<tr><td colspan="12"><div class="empty"><div class="icon">🎯</div><p>No hay titulares en este grupo</p></div></td></tr>`;
+    tb.innerHTML = `<tr><td colspan="13"><div class="empty"><div class="icon">🎯</div><p>No hay titulares en este grupo</p></div></td></tr>`;
   } else {
     tb.innerHTML = _campVisibles.map((d, i) => {
       const est = _campEstado(d);
@@ -5331,6 +5386,7 @@ function renderCampana() {
         <td class="mono" id="camp-car-${d.cuit}" style="text-align:center;${excede ? 'color:var(--danger);font-weight:700' : ''}">${d.telefono ? largo : ''}</td>
         <td class="mono" style="font-size:11px;white-space:nowrap">${enviados}</td>
         <td class="mono">${d.llamado ? isoADMY(d.llamado) : '—'}</td>
+        <td style="min-width:220px;max-width:320px">${d.comentario ? `<div title="${_cEsc(d.comentario)}" style="font-size:11px;line-height:1.4;color:var(--muted);max-height:4.3em;overflow-y:auto;white-space:pre-wrap">${_cEsc(d.comentario.split(' | ').join('\n'))}</div>` : '<span style="color:var(--muted)">—</span>'}</td>
         <td><span class="badge ${est === 'convenio' || est === 'llamados' ? 'badge-ok' : 'badge-pendiente'}">${_campEtiqueta[est]}</span></td>
         <td><div class="actions">
           ${d.n && est !== 'convenio' ? `<button class="btn btn-ghost btn-sm" onclick="llamadoCampana('${d.cuit}', this)">📞 Llamado</button>` : ''}
@@ -5484,6 +5540,7 @@ function verFichaCampana(cuit) {
   document.getElementById('busqueda-input').value = cuit;
   document.getElementById('btn-volver-contactados').style.display = 'none';
   document.getElementById('btn-volver-campana').style.display = 'inline-flex';
+  document.getElementById('btn-volver-cobranza').style.display = 'none';
   ejecutarBusqueda();
 }
 
@@ -5503,6 +5560,213 @@ async function volverACampana() {
     await cargarCampana();
     irAFilaPorCuit('camp-tabla', st.cuit, true);
   }
+}
+
+
+// ─── COBRANZA ─────────────────────────────────────────────────────────────────
+// Estado de cada convenio (mismo criterio que Vencimientos: una cuota está pagada si hay un pago con su número):
+//   saldado: pagó todas · al día: ninguna cuota vencida sin pagar · atrasado: la cuota impaga más vieja venció hace ≤ 30 días
+//   caído: hace más de 30 días · "dejaron de pagar": caídos que habían pagado al menos una cuota
+const COB_DIAS_CAIDO = 30;
+const _COB_MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const _cobN = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const _cobMesTxt = m => _COB_MESES[parseInt(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4);
+let _cobDatos = [];
+let _cobVisibles = [];
+let _cobEstadoVolver = null;
+const _cobEtiqueta = { 'saldado': 'Saldado', 'al-dia': 'Al día', 'atrasado': 'Atrasado', 'caido': 'Caído', 'sin-datos': 'Sin fecha de inicio' };
+const _cobBadge = { 'saldado': 'badge-firmado', 'al-dia': 'badge-ok', 'atrasado': 'badge-pendiente', 'caido': 'badge-vencido', 'sin-datos': '' };
+
+function _cobAnalizar(c, hoy) {
+  const pagos = pagosDeConv(c.id, c.tipo);
+  const pagadas = new Set(pagos.map(p => p.cuotaNum).filter(n => n));
+  const cuotas = generarCuotas(c).map(q => ({ ...q, pagada: pagadas.has(q.num) }));
+  const nPag = cuotas.filter(q => q.pagada).length;
+  const vencImp = cuotas.filter(q => !q.pagada && q.vencimiento < hoy);
+  const proxima = cuotas.find(q => !q.pagada && q.vencimiento >= hoy) || null;
+  const fechasPago = pagos.map(p => p.fecha).filter(Boolean).sort();
+  let estado;
+  if (!cuotas.length) estado = 'sin-datos';
+  else if (nPag >= cuotas.length) estado = 'saldado';
+  else if (!vencImp.length) estado = 'al-dia';
+  else estado = diffDays(vencImp[0].vencimiento, hoy) > COB_DIAS_CAIDO ? 'caido' : 'atrasado';
+  return {
+    conv: c, cuit: _cDig(c.cuit), cuotas, nPag, vencImp, proxima, estado,
+    firmado: c.firmado === 'SI',
+    pagosSinNumero: pagos.filter(p => !p.cuotaNum).length,
+    cobrado: pagos.reduce((x, p) => x + (parseFloat(p.monto) || 0), 0),
+    ultimoPago: fechasPago[fechasPago.length - 1] || '',
+    dejo: estado === 'caido' && nPag > 0   // pagó al menos una cuota y después dejó
+  };
+}
+
+async function cargarCobranza() {
+  const tb = document.getElementById('cob-tabla');
+  tb.innerHTML = `<tr><td colspan="11"><div style="display:flex;align-items:center;gap:10px;padding:20px;color:var(--muted);font-size:13px"><div class="spinner"></div> Leyendo convenios y pagos de la planilla…</div></td></tr>`;
+  try {
+    await syncConveniosDesdeSheets();
+    await syncPagosDesdeSheets();
+    await cargarMailPorCuit();
+  } catch (e) { console.warn('cargarCobranza', e); }
+  renderCobranza();
+}
+
+function _cobMesesDisponibles(hoyMes) {
+  const meses = new Set([hoyMes]);
+  _cobDatos.forEach(a => a.cuotas.forEach(q => { if (q.vencimiento.slice(0, 7) <= hoyMes) meses.add(q.vencimiento.slice(0, 7)); }));
+  DB.pagos.forEach(p => { if (p.fecha) meses.add(p.fecha.slice(0, 7)); });
+  return [...meses].filter(m => /^\d{4}-\d{2}$/.test(m) && m <= hoyMes).sort().reverse();
+}
+
+function renderCobranza() {
+  const hoy = today(), hoyMes = hoy.slice(0, 7);
+  const soloFirmados = document.getElementById('cob-firma').value === 'firmados';
+  _cobDatos = DB.convenios.filter(c => !soloFirmados || c.firmado === 'SI').map(c => _cobAnalizar(c, hoy));
+
+  // selector de mes (conserva la elección)
+  const sel = document.getElementById('cob-mes');
+  const elegido = sel.value || hoyMes;
+  const meses = _cobMesesDisponibles(hoyMes);
+  sel.innerHTML = meses.map(m => `<option value="${m}" ${m === elegido ? 'selected' : ''}>${_cobMesTxt(m)}${m === hoyMes ? ' (en curso)' : ''}</option>`).join('');
+  const mes = sel.value || hoyMes;
+
+  // ── números del mes elegido
+  const delMes = [];
+  _cobDatos.forEach(a => a.cuotas.forEach(q => { if (q.vencimiento.slice(0, 7) === mes) delMes.push({ a, q }); }));
+  const suma = l => l.reduce((x, e) => x + (parseFloat(e.q.importe) || 0), 0);
+  const pagadas = delMes.filter(e => e.q.pagada);
+  const vencidas = delMes.filter(e => !e.q.pagada && e.q.vencimiento < hoy);
+  const aVencer = delMes.filter(e => !e.q.pagada && e.q.vencimiento >= hoy);
+  const pagosMes = DB.pagos.filter(p => (p.fecha || '').slice(0, 7) === mes);
+  const recaudado = pagosMes.reduce((x, p) => x + (parseFloat(p.monto) || 0), 0);
+  const atrasoTotal = _cobDatos.reduce((x, a) => x + a.vencImp.reduce((y, q) => y + (parseFloat(q.importe) || 0), 0), 0);
+  const nAtrasados = _cobDatos.filter(a => a.estado === 'atrasado' || a.estado === 'caido').length;
+  const sinNumero = _cobDatos.reduce((x, a) => x + a.pagosSinNumero, 0);
+  const cuenta = e => _cobDatos.filter(a => a.estado === e).length;
+  const caja = (t, v, sub, color) => `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;min-width:170px">
+      <div style="font-size:12px;color:var(--muted)">${t}</div><div style="font-size:20px;font-weight:700;margin-top:2px;${color ? 'color:' + color : ''}">${v}</div>
+      ${sub ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${sub}</div>` : ''}</div>`;
+  const nm = _cobMesTxt(mes);
+  document.getElementById('cob-kpis').innerHTML = `<div style="display:flex;gap:12px;flex-wrap:wrap">
+      ${caja('Recaudado en ' + nm, fmtPeso(recaudado), `${_cobN(pagosMes.length, 'pago', 'pagos')} con fecha en el mes`, 'var(--ok)')}
+      ${caja('Cuotas que vencen en ' + nm, fmtPeso(suma(delMes)), _cobN(delMes.length, 'cuota', 'cuotas'))}
+      ${caja('Ya pagadas', fmtPeso(suma(pagadas)), _cobN(pagadas.length, 'cuota', 'cuotas'))}
+      ${caja('Vencidas sin pagar', fmtPeso(suma(vencidas)), `${_cobN(vencidas.length, 'cuota', 'cuotas')} del mes`, vencidas.length ? 'var(--danger)' : '')}
+      ${mes >= hoyMes ? caja('Falta vencer hasta fin de mes', fmtPeso(suma(aVencer)), `${_cobN(aVencer.length, 'cuota', 'cuotas')}: recordatorio en el filtro de abajo`, 'var(--warning)') : ''}
+      ${caja('Atraso acumulado (todos los meses)', fmtPeso(atrasoTotal), `${_cobN(nAtrasados, 'convenio atrasado o caído', 'convenios atrasados o caídos')}`, atrasoTotal ? 'var(--danger)' : '')}
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)">
+      <span>Convenios: <strong>${_cobDatos.length}</strong></span><span>Al día: <strong>${cuenta('al-dia')}</strong></span>
+      <span>Atrasados: <strong>${cuenta('atrasado')}</strong></span><span>Caídos: <strong style="color:var(--danger)">${cuenta('caido')}</strong>
+      (${_cobDatos.filter(a => a.dejo).length} dejaron de pagar después de pagar alguna)</span>
+      <span>Saldados: <strong>${cuenta('saldado')}</strong></span><span>Sin firmar: <strong>${_cobDatos.filter(a => !a.firmado).length}</strong></span>
+      ${sinNumero ? `<span style="color:var(--warning)">⚠ ${_cobN(sinNumero, 'pago', 'pagos')} sin número de cuota en PAGOS: no cuentan como cuota pagada hasta completarlo</span>` : ''}
+    </div>`;
+
+  // ── historial mes a mes (más reciente primero)
+  document.getElementById('cob-historial').innerHTML = meses.map(m => {
+    const l = []; _cobDatos.forEach(a => a.cuotas.forEach(q => { if (q.vencimiento.slice(0, 7) === m) l.push(q); }));
+    const pag = l.filter(q => q.pagada).length, venc = l.filter(q => !q.pagada && q.vencimiento < hoy).length, porV = l.length - pag - venc;
+    const rec = DB.pagos.filter(p => (p.fecha || '').slice(0, 7) === m).reduce((x, p) => x + (parseFloat(p.monto) || 0), 0);
+    const pct = (pag + venc) ? Math.round(pag / (pag + venc) * 100) : null;
+    return `<tr style="cursor:pointer;${m === mes ? 'background:var(--surface2)' : ''}" onclick="document.getElementById('cob-mes').value='${m}';renderCobranza()" title="Ver el detalle de este mes">
+      <td><strong>${_cobMesTxt(m)}</strong>${m === hoyMes ? ' <span style="color:var(--muted);font-size:11px">(en curso)</span>' : ''}</td>
+      <td class="importe">${l.length}</td><td class="importe">${pag}</td>
+      <td class="importe" style="${venc ? 'color:var(--danger);font-weight:600' : ''}">${venc}</td><td class="importe">${porV}</td>
+      <td class="importe" style="font-weight:600;color:${pct === null ? 'var(--muted)' : pct >= 70 ? 'var(--ok)' : pct >= 40 ? 'var(--warning)' : 'var(--danger)'}">${pct === null ? '—' : pct + '%'}</td>
+      <td class="importe">${fmtPeso(l.reduce((x, q) => x + (parseFloat(q.importe) || 0), 0))}</td><td class="importe">${fmtPeso(rec)}</td></tr>`;
+  }).join('') || `<tr><td colspan="8"><div class="empty"><p>Sin cuotas todavía</p></div></td></tr>`;
+
+  // ── tabla por convenio
+  const f = document.getElementById('cob-filtro').value;
+  const q = (document.getElementById('cob-buscar').value || '').trim().toLowerCase();
+  const cuotaMes = a => a.cuotas.find(x => x.vencimiento.slice(0, 7) === mes) || null;
+  const cumple = a => {
+    if (f === 'todos') return true;
+    if (f === 'dejaron') return a.dejo;
+    if (f === 'sin-firmar') return !a.firmado;
+    if (f.startsWith('mes-')) {
+      const cm = a.cuotas.filter(x => x.vencimiento.slice(0, 7) === mes);
+      if (f === 'mes-a-vencer') return cm.some(x => !x.pagada && x.vencimiento >= hoy);
+      if (f === 'mes-impaga') return cm.some(x => !x.pagada && x.vencimiento < hoy);
+      if (f === 'mes-pagada') return cm.length && cm.every(x => x.pagada);
+    }
+    return a.estado === f;
+  };
+  const orden = { 'caido': 0, 'atrasado': 1, 'al-dia': 2, 'sin-datos': 3, 'saldado': 4 };
+  _cobVisibles = _cobDatos.filter(a => cumple(a) && (!q || String(a.conv.nombre || '').toLowerCase().includes(q) || a.cuit.includes(q)))
+    .sort((x, y) => (orden[x.estado] - orden[y.estado]) || ((x.vencImp[0]?.vencimiento || '9') < (y.vencImp[0]?.vencimiento || '9') ? -1 : 1));
+  document.getElementById('cob-cuenta').textContent = `${_cobVisibles.length} convenios`;
+  const tb = document.getElementById('cob-tabla');
+  if (!_cobVisibles.length) { tb.innerHTML = `<tr><td colspan="11"><div class="empty"><div class="icon">💰</div><p>No hay convenios en este grupo</p></div></td></tr>`; return; }
+  tb.innerHTML = _cobVisibles.map(a => {
+    const c = a.conv, deuda = a.vencImp.reduce((x, q) => x + (parseFloat(q.importe) || 0), 0), cm = cuotaMes(a);
+    const notaMes = f.startsWith('mes-') && cm ? `<div style="font-size:11px;color:var(--muted)">Cuota ${cm.num} de ${_cobMesTxt(mes)}: vence ${isoADMY(cm.vencimiento)}</div>` : '';
+    return `<tr>
+      <td style="min-width:190px"><div style="font-weight:500">${_cEsc(c.nombre)}</div><div style="font-family:var(--fm);font-size:11px;color:var(--muted)">${a.cuit}${c.telefono ? ' · ' + _cEsc(c.telefono) : ''}</div>${notaMes}</td>
+      <td><span class="badge badge-${String(c.tipo || 's')[0].toLowerCase()}">${_cEsc(c.tipo)}</span></td>
+      <td>${a.firmado ? '<span class="badge badge-firmado">Firmado</span>' : '<span class="badge badge-pendiente">Sin firmar</span>'}</td>
+      <td class="mono" style="text-align:center">${a.nPag} de ${a.cuotas.length || c.cantCuotas || '?'}</td>
+      <td class="mono" style="${a.vencImp.length ? 'color:var(--danger);font-weight:600' : 'color:var(--muted)'}">${a.vencImp.length ? `${a.vencImp.length} · ${fmtPeso(deuda)}` : '—'}</td>
+      <td class="mono">${a.vencImp[0] ? isoADMY(a.vencImp[0].vencimiento) : '—'}</td>
+      <td class="mono">${a.ultimoPago ? isoADMY(a.ultimoPago) : '<span style="color:var(--muted)">nunca</span>'}</td>
+      <td class="mono">${a.proxima ? `${isoADMY(a.proxima.vencimiento)} · ${fmtPeso(a.proxima.importe)}` : '—'}</td>
+      <td class="importe">${fmtPeso(a.cobrado)}</td>
+      <td><span class="badge ${_cobBadge[a.estado]}">${_cobEtiqueta[a.estado]}</span>${a.dejo ? '<div style="font-size:11px;color:var(--danger)">dejó de pagar</div>' : ''}</td>
+      <td><div class="actions">
+        ${a.estado !== 'saldado' ? `<button class="btn btn-ghost btn-sm" onclick="copiarMensajeUnificado('${a.cuit}')">📋 Recordatorio</button>` : ''}
+        <button class="btn btn-ghost btn-sm" onclick="verFichaCobranza('${a.cuit}')">🔍 Ver</button>
+      </div></td></tr>`;
+  }).join('');
+}
+
+function _cobCuitsVisibles() { return [...new Set(_cobVisibles.map(a => a.cuit))]; }
+function copiarTelefonosCobranza() {
+  const tels = [...new Set(_cobVisibles.map(a => _cDig(a.conv.telefono)).filter(t => t.length >= 8))];
+  if (!tels.length) { toast('No hay teléfonos en la lista', 'error'); return; }
+  navigator.clipboard.writeText(tels.join('\n')).then(() => toast(`${tels.length} teléfonos copiados ✓`));
+}
+function copiarMailsCobranza() {
+  const cuits = _cobCuitsVisibles();
+  const mails = [...new Set(cuits.map(c => (_mailPorCuit && _mailPorCuit[c]) || '').map(m => String(m).trim()).filter(Boolean))];
+  if (!mails.length) { toast('Ningún titular de la lista tiene mail cargado', 'error'); return; }
+  navigator.clipboard.writeText(mails.join(', ')).then(() => toast(`${mails.length} mails copiados ✓ (${cuits.length - mails.length} sin mail)`));
+}
+function exportarCobranzaCSV() {
+  if (!_cobVisibles.length) { toast('No hay convenios en la lista', 'error'); return; }
+  const cab = ['CUIT', 'Titular', 'Teléfono', 'Mail', 'Tipo', 'Firmado', 'Cuotas pagadas', 'Cuotas totales', 'Cuotas vencidas sin pagar', 'Monto vencido sin pagar', 'Primera cuota impaga', 'Último pago', 'Próxima cuota', 'Importe próxima cuota', 'Cobrado', 'Estado', 'Dejó de pagar'];
+  const filas = _cobVisibles.map(a => [a.cuit, a.conv.nombre, a.conv.telefono || '', (_mailPorCuit && _mailPorCuit[a.cuit]) || '', a.conv.tipo, a.firmado ? 'SI' : 'NO',
+    a.nPag, a.cuotas.length, a.vencImp.length, Math.round(a.vencImp.reduce((x, q) => x + (parseFloat(q.importe) || 0), 0)),
+    a.vencImp[0] ? isoADMY(a.vencImp[0].vencimiento) : '', a.ultimoPago ? isoADMY(a.ultimoPago) : '',
+    a.proxima ? isoADMY(a.proxima.vencimiento) : '', a.proxima ? Math.round(a.proxima.importe || 0) : '', Math.round(a.cobrado), _cobEtiqueta[a.estado], a.dejo ? 'SI' : 'NO']);
+  const csv = [cab, ...filas].map(f => f.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const el = document.createElement('a');
+  el.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+  el.download = `cobranza_${today()}.csv`; el.click();
+}
+
+function verFichaCobranza(cuit) {
+  _cobEstadoVolver = { mes: document.getElementById('cob-mes').value, firma: document.getElementById('cob-firma').value,
+    filtro: document.getElementById('cob-filtro').value, buscar: document.getElementById('cob-buscar').value, cuit };
+  setView('busqueda');
+  document.getElementById('busqueda-input').value = cuit;
+  document.getElementById('btn-volver-contactados').style.display = 'none';
+  document.getElementById('btn-volver-campana').style.display = 'none';
+  document.getElementById('btn-volver-cobranza').style.display = 'inline-flex';
+  ejecutarBusqueda();
+}
+function volverACobranza() {
+  document.getElementById('btn-volver-cobranza').style.display = 'none';
+  mostrarVista('cobranza');
+  const st = _cobEstadoVolver;
+  if (st) {
+    document.getElementById('cob-firma').value = st.firma;
+    document.getElementById('cob-filtro').value = st.filtro;
+    document.getElementById('cob-buscar').value = st.buscar;
+    const sel = document.getElementById('cob-mes'); if ([...sel.options].some(o => o.value === st.mes)) sel.value = st.mes;
+  }
+  renderCobranza();
+  if (st) irAFilaPorCuit('cob-tabla', st.cuit, false);
 }
 
 </script>
